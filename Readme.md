@@ -107,4 +107,4 @@ my-project/
 
 
 
-commande pour connecter au database: "docker exec -it Gavroch_postgres   psql -U postgres -d Gavroch"
+commande pour connecter au database: "docker exec -it gavroch-postgres-1   psql -U postgres -d Gavroch"
