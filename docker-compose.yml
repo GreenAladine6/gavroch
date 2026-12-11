@@ -1,16 +1,69 @@
+
 services:
+
   postgres:
     image: postgres:16
-    container_name: Gavroch_postgres
     restart: unless-stopped
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: YOUR_PASSWORD
-      POSTGRES_DB: Gavroch
+
+    env_file:
+      - .env
+
     ports:
       - "127.0.0.1:5433:5432"
+
     volumes:
       - gavroch_pgdata:/var/lib/postgresql/data
 
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d Gavroch"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: development
+
+    restart: unless-stopped
+
+    env_file:
+      - ./backend/.env
+
+    ports:
+      - "127.0.0.1:8082:8082"
+
+    volumes:
+      - ./backend:/app
+      - backend_node_modules:/app/node_modules
+      - ./backend/uploads:/app/uploads
+
+    command: npm run start:dev
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: development
+
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:5137:5137"
+
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+
+    command: npm run dev -- --host 0.0.0.0 --port 5137
+
+    depends_on:
+      - backend
 volumes:
   gavroch_pgdata:
+  backend_node_modules:
+  frontend_node_modules:
